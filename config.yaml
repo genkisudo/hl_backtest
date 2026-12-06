@@ -1,0 +1,91 @@
+# ---- Periods (UTC). Warm-up data is pulled before is_start for indicators only.
+data_start: "2026-01-01"
+is_start: "2026-03-02"
+is_end: "2026-08-31"        # inclusive
+oos_start: "2026-09-01"
+oos_end: "2026-12-05"       # inclusive (2026-12-06 is a partial day)
+
+# ---- Execution
+starting_equity: 100000
+taker_fee: 0.00045          # per side
+slippage_bps: {BTC: 2, ETH: 2, default: 5}
+max_leverage: {BTC: 5, ETH: 5, default: 2}       # Propr per-asset leverage limits
+max_position_usd: {BTC: 1000000, ETH: 1000000, default: 100000}
+
+# ---- Strategies (frozen IS parameters)
+trend:
+  coins: [BTC, ETH]
+  bar: "4h"
+  entry_channel: 20
+  exit_channel: 10
+  atr_period: 14
+  atr_mult: 2.0
+  risk_per_trade: 0.0025
+  ema_filter: true
+  ema_period: 200
+mean_reversion:
+  coins: [BTC, ETH]
+  bar: "15min"
+  lookback: 50
+  z_entry: 2.5
+  z_exit: 0.0
+  z_stop: 4.0
+  adx_period: 14
+  adx_max: 20
+  time_stop_bars: 24
+  risk_per_trade: 0.0025
+momentum:
+  universe_size: 15
+  volume_window_days: 30
+  lookback_days: 14
+  n_long: 3
+  n_short: 3
+  rebalance_days: 1
+  gross_exposure: 1.0
+  max_weight: 0.10          # per coin, fraction of equity (see README: binds before gross 1x)
+  stop_loss: 0.15
+  min_history_days: 30
+combined:
+  components: [trend, momentum]
+  weights: [0.5, 0.5]
+
+# ---- Prop firm (Propr, https://www.propr.xyz/faq/rules, read 2026-12-06)
+prop:
+  active: one_step          # which ruleset is used in per-strategy reports; both are always simulated
+  rulesets:
+    one_step:
+      phase_targets: [0.10]
+      daily_loss: 0.03      # of equity at 00:00 UTC, incl. floating PnL
+      max_drawdown: 0.06
+      drawdown_type: static
+      min_trading_days: 0
+      fee: 999
+      profit_split: 0.80
+    two_step:
+      phase_targets: [0.05, 0.10]
+      daily_loss: 0.05
+      max_drawdown: 0.08
+      drawdown_type: trailing  # floor = peak - 8% of initial, never above initial
+      min_trading_days: 0
+      fee: 749
+      profit_split: 0.80
+  funded_days: 30           # horizon used to estimate payout after passing
+
+montecarlo:
+  n_sims: 5000
+  block_days: 5
+  max_challenge_days: 180
+  seed: 42
+
+# ---- Momentum improvement variants (pre-specified 2026-12-06, NOT tuned; run by improve.py)
+momentum_variants:
+  mom3_baseline:   {rebalance_days: 3}
+  mom3_voltarget:  {rebalance_days: 3, vol_target_daily: 0.01}
+  mom3_daystop:    {rebalance_days: 3, day_stop: 0.02}
+  mom3_diversify:  {rebalance_days: 3, max_weight: 0.06, n_long: 5, n_short: 5, stop_loss: 0.08}
+  mom3_lookbacks:  {rebalance_days: 3, lookbacks: [7, 14, 21]}
+  mom1_band:       {rebalance_days: 1, rebalance_band: 0.03}
+  mom3_all:        {rebalance_days: 3, vol_target_daily: 0.01, day_stop: 0.02, max_weight: 0.06,
+                    n_long: 5, n_short: 5, stop_loss: 0.08, lookbacks: [7, 14, 21], rebalance_band: 0.03}
+  # added AFTER seeing the results above (post-hoc, treat with suspicion)
+  mom3_volt_div:   {rebalance_days: 3, vol_target_daily: 0.01, max_weight: 0.06, n_long: 5, n_short: 5, stop_loss: 0.08}

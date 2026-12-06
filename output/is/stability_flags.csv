@@ -1,0 +1,4 @@
+strategy,chosen_sharpe,neighbour_median_sharpe,neighbours_positive,grid_positive,is_best_cell,fragile
+trend,-2.0058203175672085,-1.5637406713129756,0.0,0.0,False,False
+mean_reversion,-3.78140645488039,-4.37150308214026,0.0,0.0,True,False
+momentum,3.321586744429982,0.9182701830828544,0.875,0.75,True,True
